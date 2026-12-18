@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useStore } from './store';
 import { ingredientLines, md } from './util';
+import { Card } from './Card';
 
 export function Cook({ id }: { id: string }) {
   const s = useStore();
@@ -29,14 +30,14 @@ export function Cook({ id }: { id: string }) {
       </header>
       <div class="pad">
         {awake && <p class="muted small">Screen will stay on while this is open.</p>}
-        {lines.length > 0 && <section><h2>Ingredients</h2>
+        {lines.length > 0 && <Card title="Ingredients" extra={`${Object.values(done).filter(Boolean).length} of ${lines.filter((l) => l.kind === 'item').length}`}>
           <ul class="ingredients">{lines.map((l, i) => l.kind === 'head'
             ? <li class="sub">{l.text}</li>
             : <li class={done[i] ? 'done' : ''} onClick={() => setDone({ ...done, [i]: !done[i] })}><span class="box">{done[i] ? '✓' : ''}</span><span dangerouslySetInnerHTML={{ __html: md(l.text) }} /></li>)}
-          </ul></section>}
-        {r.instructions_md && <section><h2>Steps</h2><div class="md steps" onClick={(e) => {
+          </ul></Card>}
+        {r.instructions_md && <Card title="Steps"><div class="md steps" onClick={(e) => {
           const li = (e.target as HTMLElement).closest('li'); li?.classList.toggle('done');
-        }} dangerouslySetInnerHTML={{ __html: md(r.instructions_md) }} /></section>}
+        }} dangerouslySetInnerHTML={{ __html: md(r.instructions_md) }} /></Card>}
       </div>
     </main>
   );

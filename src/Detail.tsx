@@ -1,6 +1,7 @@
 import { rows, save, state, useStore } from './store';
 import { go, md } from './util';
 import { Img } from './Img';
+import { Card } from './Card';
 
 export function Detail({ id }: { id: string }) {
   const s = useStore();
@@ -28,17 +29,17 @@ export function Detail({ id }: { id: string }) {
         </div>
         <label class="check"><input type="checkbox" checked={r.made_it} onChange={() => save('recipes', { id, made_it: !r.made_it })} /> Made it</label>
         {(r.source_url || r.youtube_url || links.length > 0) && (
-          <ul class="links">
+          <Card title="Links"><ul class="links">
             {r.source_url && <li><a href={r.source_url} target="_blank" rel="noopener">Recipe page ↗</a></li>}
             {r.youtube_url && <li><a href={r.youtube_url} target="_blank" rel="noopener">Video ↗</a></li>}
             {links.map((l) => <li><a href={l.url ?? '#'} target="_blank" rel="noopener">{l.name || l.type || 'Link'} ↗</a></li>)}
-          </ul>
+          </ul></Card>
         )}
-        {r.ingredients_md && <section><h2>Ingredients</h2><div class="md" dangerouslySetInnerHTML={{ __html: md(r.ingredients_md) }} /></section>}
-        {r.instructions_md && <section><h2>Instructions</h2><div class="md" dangerouslySetInnerHTML={{ __html: md(r.instructions_md) }} /></section>}
-        {r.comments && <section><h2>Notes</h2><div class="md" dangerouslySetInnerHTML={{ __html: md(r.comments) }} /></section>}
+        {r.ingredients_md && <Card title="Ingredients"><div class="md" dangerouslySetInnerHTML={{ __html: md(r.ingredients_md) }} /></Card>}
+        {r.instructions_md && <Card title="Instructions"><div class="md" dangerouslySetInnerHTML={{ __html: md(r.instructions_md) }} /></Card>}
+        {r.comments && <Card title="Notes"><div class="md" dangerouslySetInnerHTML={{ __html: md(r.comments) }} /></Card>}
         {!r.ingredients_md && !r.instructions_md && <p class="muted">No recipe written in yet. <a href={`#/r/${id}/edit`}>Add one</a></p>}
-        {events.length > 0 && <section><h2>Served at</h2><ul class="links">{events.map((e) => <li><a href={`#/events/${e!.id}`}>{e!.name}</a></li>)}</ul></section>}
+        {events.length > 0 && <Card title="Served at"><ul class="links">{events.map((e) => <li><a href={`#/events/${e!.id}`}>{e!.name}</a></li>)}</ul></Card>}
       </div>
     </main>
   );
