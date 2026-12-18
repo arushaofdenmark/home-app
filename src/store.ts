@@ -130,12 +130,33 @@ export function imageUrl(path: string): Promise<string | null> {
   })().finally(() => inflight.delete(path)));
   return inflight.get(path)!;
 }
+async function saveImage(path: string) {
+  const { data } = await sb.storage.from(BUCKET).download(path);
+  if (data) await set(path, data, imgDb);
+}
 export function cachedUrl(path: string) { return urlCache.get(path); }
+
+/** Download paths a few at a time, so photos don't wait in one long single-file line. */
+async function fetchAll(paths: string[], workers: number, keepInMemory: boolean) {
+  const missing: string[] = [];
+  for (const p of paths) if (!urlCache.has(p) && !(await get(p, imgDb))) missing.push(p);
+  if (!missing.length || !navigator.onLine) return;
+  paths = missing;
+  let i = 0;
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (i < paths.length) { const p = paths[i++]; try { if (keepInMemory) await imageUrl(p); else await saveImage(p); } catch { /* retried next sync */ } }
+  }));
+}
 
 let prefetching = false;
 async function prefetchThumbs() {
   if (prefetching) return; prefetching = true;
-  try { for (const p of rows('recipe_photos')) if (p.thumb_path) await imageUrl(p.thumb_path); } finally { prefetching = false; }
+  try {
+    const photos = rows('recipe_photos');
+    await fetchAll(photos.map((p) => p.thumb_path).filter(Boolean) as string[], 8, true);
+    // Then the full-size photos (about 30 MB in all), so recipe pages open instantly and work offline.
+    if (!(navigator as any).connection?.saveData) await fetchAll(photos.map((p) => p.storage_path), 4, false);
+  } finally { prefetching = false; }
 }
 
 export async function uploadPhoto(recipeId: string, file: File, position: number) {
