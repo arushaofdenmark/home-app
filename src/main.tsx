@@ -9,6 +9,9 @@ import { Detail } from './Detail';
 import { Cook } from './Cook';
 import { Edit } from './Edit';
 import { Events, EventView } from './Events';
+import { Homes, HomeView } from './Homes';
+import { ProjectView } from './Project';
+import { Vendors, VendorView } from './Vendors';
 import { Home, IconLinks } from './Home';
 import { APPS, FOCUS, appFor, focusApp } from './apps';
 import './styles.css';
@@ -44,6 +47,11 @@ function App() {
   else if (a === 'new') view = <Edit />;
   else if (a === 'events' && b) view = <EventView id={b} />;
   else if (a === 'events') view = <Events />;
+  else if (a === 'homes' && b) view = <HomeView id={b} />;
+  else if (a === 'homes') view = <Homes />;
+  else if (a === 'projects' && b) view = <ProjectView id={b} />;
+  else if (a === 'vendors' && b) view = <VendorView id={b} />;
+  else if (a === 'vendors') view = <Vendors />;
   else if (a === 'settings') view = <Settings />;
   else if (onHome) view = <Home />;
   // Tabs: the full app shows Home, the sub app you are in, and Account. A sub app's own icon shows just itself and Account.

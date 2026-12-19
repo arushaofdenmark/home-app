@@ -13,5 +13,6 @@ export interface EventItem extends Base {
   oven: string | null; oven_round: string | null; start_at: string | null; cooking_dish: string | null; serving_dish: string | null;
   pre_prepared: string | null; optional: boolean; archived: boolean; recipe_url: string | null; comments: string | null; position: number;
 }
-export type TableName = 'recipes' | 'recipe_photos' | 'recipe_links' | 'events' | 'event_items';
-export interface Rows { recipes: Recipe; recipe_photos: Photo; recipe_links: Link; events: Event; event_items: EventItem }
+import type { HomeRows } from './homeTypes';
+export type TableName = 'recipes' | 'recipe_photos' | 'recipe_links' | 'events' | 'event_items' | keyof HomeRows;
+export interface Rows extends HomeRows { recipes: Recipe; recipe_photos: Photo; recipe_links: Link; events: Event; event_items: EventItem }
