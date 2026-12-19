@@ -1,7 +1,7 @@
 export interface Base { id: string; household_id: string; created_at: string; updated_at: string; deleted_at: string | null }
 export interface Recipe extends Base {
   name: string; ingredients_md: string | null; instructions_md: string | null; comments: string | null;
-  youtube_url: string | null; source_url: string | null; made_it: boolean; has_recipe: boolean;
+  youtube_url: string | null; source_url: string | null; made_it: boolean; has_recipe: boolean; starred?: boolean;
   category: string | null; cuisine: string | null; course: string | null; meal_type: string | null;
   tags: string[]; sources: string[]; airtable_id: string | null;
 }
