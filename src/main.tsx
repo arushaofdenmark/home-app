@@ -9,13 +9,16 @@ import { Detail } from './Detail';
 import { Cook } from './Cook';
 import { Edit } from './Edit';
 import { Events, EventView } from './Events';
+import { Homes, HomeView } from './Homes';
+import { ProjectView } from './Project';
+import { Vendors, VendorView } from './Vendors';
 import './styles.css';
 
 function App() {
   const s = useStore();
   const [a, b, c] = useHash();
   const route = [a, b, c].join('/');
-  const onList = !a || (a !== 'r' && a !== 'new' && a !== 'events' && a !== 'settings');
+  const onList = !a || (a !== 'r' && a !== 'new' && a !== 'events' && a !== 'settings' && a !== 'homes' && a !== 'projects' && a !== 'vendors');
   // The list stays mounted while other pages are open, so going back is instant and keeps its scroll spot.
   const listScroll = useRef(0); const prev = useRef(route); const prevOnList = useRef(onList);
   useLayoutEffect(() => {
@@ -36,6 +39,11 @@ function App() {
   else if (a === 'new') view = <Edit />;
   else if (a === 'events' && b) view = <EventView id={b} />;
   else if (a === 'events') view = <Events />;
+  else if (a === 'homes' && b) view = <HomeView id={b} />;
+  else if (a === 'homes') view = <Homes />;
+  else if (a === 'projects' && b) view = <ProjectView id={b} />;
+  else if (a === 'vendors' && b) view = <VendorView id={b} />;
+  else if (a === 'vendors') view = <Vendors />;
   else if (a === 'settings') view = <Settings />;
   const tab = a === 'events' ? 'events' : a === 'settings' ? 'settings' : 'recipes';
   return (

@@ -1,6 +1,7 @@
 import { get, getMany, set, del, createStore } from 'idb-keyval';
 import { useEffect, useState } from 'preact/hooks';
 import type { Rows, TableName } from './types';
+import { HOME_TABLES } from './homeTypes';
 
 // The Supabase client is ~60% of the app's code. It loads after the first paint,
 // so the cached recipes show before it is even parsed.
@@ -8,12 +9,15 @@ type SB = typeof import('./supabase');
 let sbMod: Promise<SB> | null = null;
 export const client = () => (sbMod ??= import('./supabase'));
 const BUCKET = 'recipe-photos';
+// Files of other records (homes, projects, quotes…) live in the 'files' bucket, under <household>/<table>/<id>/.
+const FILE_PATH = /^[^/]+\/(homes|home_projects|quotes|vendors|home_items)\//;
+const bucketFor = (path: string) => (FILE_PATH.test(path) ? 'files' : BUCKET);
 const AUTH_KEY = 'sb-kabpjkwkcofqxanrofnc-auth-token';
 
 // ---- local cache (IndexedDB) -------------------------------------------------
 const dataDb = createStore('home-data', 'kv');
 const imgDb = createStore('home-images', 'kv');
-export const TABLES: TableName[] = ['recipes', 'recipe_photos', 'recipe_links', 'events', 'event_items'];
+export const TABLES: TableName[] = ['recipes', 'recipe_photos', 'recipe_links', 'events', 'event_items', ...HOME_TABLES];
 
 type Tables = { [K in TableName]: Map<string, Rows[K]> };
 interface User { email?: string }
@@ -22,8 +26,8 @@ interface State {
   t: Tables; rev: Record<TableName, number>;
   syncing: boolean; lastSync: string | null; error: string | null; pending: number;
 }
-const emptyTables = (): Tables => ({ recipes: new Map(), recipe_photos: new Map(), recipe_links: new Map(), events: new Map(), event_items: new Map() });
-const zeroRev = () => ({ recipes: 0, recipe_photos: 0, recipe_links: 0, events: 0, event_items: 0 });
+const emptyTables = () => Object.fromEntries(TABLES.map((k) => [k, new Map()])) as unknown as Tables;
+const zeroRev = () => Object.fromEntries(TABLES.map((k) => [k, 0])) as Record<TableName, number>;
 
 export const state: State = { ready: false, user: null, householdId: null, t: emptyTables(), rev: zeroRev(), syncing: false, lastSync: null, error: null, pending: 0 };
 let version = 0;
@@ -154,7 +158,7 @@ async function warmThumbs(only?: string[]) {
 async function download(path: string): Promise<Blob | null> {
   if (!navigator.onLine || !state.user) return null;
   const { sb } = await client();
-  const { data } = await sb.storage.from(BUCKET).download(path);
+  const { data } = await sb.storage.from(bucketFor(path)).download(path);
   if (data) await set(path, data, imgDb);
   return data ?? null;
 }
@@ -196,6 +200,7 @@ async function prefetchPhotos() {
   try {
     const photos = rows('recipe_photos');
     if (await fetchMissing(photos.map((p) => p.thumb_path).filter(Boolean) as string[], 8)) { await warmThumbs(); emit(); }
+    await fetchMissing(rows('attachments').map((a) => a.thumb_path).filter(Boolean) as string[], 4);
     if (!(navigator as any).connection?.saveData) await fetchMissing(photos.map((p) => p.storage_path), 4);
   } finally { prefetching = false; }
 }
@@ -217,6 +222,44 @@ export async function uploadPhoto(recipeId: string, file: File, position: number
     await set(p, b, imgDb); urlCache.set(p, URL.createObjectURL(b));
   }
   return save('recipe_photos', { recipe_id: recipeId, storage_path: `${base}.jpg`, thumb_path: `${base}_thumb.jpg`, width: full.w, height: full.h, position });
+}
+
+/** Attach a file to any record. Photos are resized (1600px + 480px thumb); other files are stored as they are. */
+export async function uploadAttachment(ownerTable: string, ownerId: string, file: File, role = 'file') {
+  const { sb } = await client();
+  const base = `${state.householdId}/${ownerTable}/${ownerId}/${crypto.randomUUID()}`;
+  const put1 = async (p: string, b: Blob, type: string) => {
+    const { error } = await sb.storage.from('files').upload(p, b, { contentType: type, cacheControl: '31536000' });
+    if (error) throw error;
+    await set(p, b, imgDb);
+  };
+  const position = rows('attachments').filter((a) => a.owner_id === ownerId).length;
+  if (file.type.startsWith('image/')) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const enc = async (max: number, q: number) => {
+        const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const c = new OffscreenCanvas(Math.round(bmp.width * s), Math.round(bmp.height * s));
+        c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+        return { blob: await c.convertToBlob({ type: 'image/jpeg', quality: q }), w: c.width, h: c.height };
+      };
+      const full = await enc(1600, 0.82), thumb = await enc(480, 0.75);
+      await put1(`${base}.jpg`, full.blob, 'image/jpeg'); await put1(`${base}_thumb.jpg`, thumb.blob, 'image/jpeg');
+      return save('attachments', { owner_table: ownerTable, owner_id: ownerId, role: role === 'file' ? 'photo' : role, storage_path: `${base}.jpg`, thumb_path: `${base}_thumb.jpg`, filename: file.name, mime: 'image/jpeg', size: full.blob.size, width: full.w, height: full.h, position });
+    } catch { /* not decodable here (e.g. HEIC on some browsers): store as is */ }
+  }
+  const ext = (file.name.match(/\.[a-z0-9]+$/i)?.[0] ?? '').toLowerCase();
+  await put1(base + ext, file, file.type || 'application/octet-stream');
+  return save('attachments', { owner_table: ownerTable, owner_id: ownerId, role, storage_path: base + ext, thumb_path: null, filename: file.name, mime: file.type || null, size: file.size, width: null, height: null, position });
+}
+
+/** Open a stored file (PDF etc.) in a new tab, from the device cache when it's there. */
+export async function openFile(path: string) {
+  const w = window.open('', '_blank');
+  let blob: Blob | null = (await get(path, imgDb)) ?? (await download(path));
+  if (!blob) { w?.close(); alert('This file is not on this device yet. Try again when online.'); return; }
+  const u = URL.createObjectURL(blob);
+  if (w) w.location.href = u; else location.href = u;
 }
 
 export async function signIn(email: string, password: string, create: boolean) {
