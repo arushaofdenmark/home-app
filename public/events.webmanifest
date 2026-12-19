@@ -1,0 +1,29 @@
+{
+  "id": "./events.html",
+  "name": "Events",
+  "short_name": "Events",
+  "description": "Events",
+  "start_url": "./events.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#c2562b",
+  "icons": [
+    {
+      "src": "icons/icon-events-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-events-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-events-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

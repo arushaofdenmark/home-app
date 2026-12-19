@@ -107,6 +107,15 @@ img.hero, div.hero { width: 100%; max-height: 40vh; object-fit: cover; display: 
 .new-quote { border-top: 1px solid var(--line); margin-top: 8px; }
 .small-icon { font-size: 1.1rem; }
 .items li .row-actions { margin-top: 6px; }
+/* launcher */
+.home-head { padding-top: calc(12px + env(safe-area-inset-top)); } .home-head p { margin: 0; }
+.tiles { list-style: none; padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tile { display: grid; gap: 4px; justify-items: start; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; color: var(--ink); min-height: 150px; }
+.tile:active { background: var(--line); }
+.tile img { border-radius: 13px; margin-bottom: 6px; }
+.tile-name { font-weight: 650; font-size: 1.1rem; } .tile-meta { color: var(--muted); font-size: .85rem; line-height: 1.3; }
+.center { text-align: center; }
+.icon-links { list-style: none; padding: 0; } .icon-links li { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .icon-links img { border-radius: 8px; }
 /* list views, groups and stars */
 .row-text { flex: 1; }
 .star { all: unset; flex: none; font-size: 1.3rem; line-height: 1; padding: 8px; color: var(--muted); cursor: pointer; opacity: .55; }

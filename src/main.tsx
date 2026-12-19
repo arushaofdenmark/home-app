@@ -12,13 +12,21 @@ import { Events, EventView } from './Events';
 import { Homes, HomeView } from './Homes';
 import { ProjectView } from './Project';
 import { Vendors, VendorView } from './Vendors';
+import { Home, IconLinks } from './Home';
+import { APPS, FOCUS, appFor, focusApp } from './apps';
 import './styles.css';
+
+// A sub app's own entry page opens straight into that sub app.
+if (focusApp && !location.hash) history.replaceState(null, '', focusApp.route);
 
 function App() {
   const s = useStore();
   const [a, b, c] = useHash();
   const route = [a, b, c].join('/');
-  const onList = !a || (a !== 'r' && a !== 'new' && a !== 'events' && a !== 'settings' && a !== 'homes' && a !== 'projects' && a !== 'vendors');
+  // The full app opens on the launcher (no hash, or #/home); #/ is the recipe list.
+  const onHome = !FOCUS && (a === 'home' || location.hash === '' || location.hash === '#');
+  const known = ['r', 'new', 'settings', 'home', ...APPS.flatMap((x) => x.routes)];
+  const onList = !onHome && (!a || !known.includes(a));
   // The list stays mounted while other pages are open, so going back is instant and keeps its scroll spot.
   const listScroll = useRef(0); const prev = useRef(route); const prevOnList = useRef(onList);
   useLayoutEffect(() => {
@@ -45,16 +53,19 @@ function App() {
   else if (a === 'vendors' && b) view = <VendorView id={b} />;
   else if (a === 'vendors') view = <Vendors />;
   else if (a === 'settings') view = <Settings />;
-  const tab = a === 'events' ? 'events' : a === 'settings' ? 'settings' : 'recipes';
+  else if (onHome) view = <Home />;
+  // Tabs: the full app shows Home, the sub app you are in, and Account. A sub app's own icon shows just itself and Account.
+  const cur = a === 'settings' || onHome ? undefined : appFor(onList ? '' : a);
+  const section = focusApp ?? cur;
   return (
     <>
       <div hidden={!onList}><List /></div>
       {view}
       {c !== 'cook' && (
         <nav class="tabs">
-          <a class={tab === 'recipes' ? 'on' : ''} href="#/">Recipes</a>
-          <a class={tab === 'events' ? 'on' : ''} href="#/events">Events</a>
-          <a class={tab === 'settings' ? 'on' : ''} href="#/settings">{s.syncing ? 'Syncing…' : s.error ? 'Offline ⚠' : s.pending ? `${s.pending} to send` : 'Account'}</a>
+          {!FOCUS && <a class={onHome ? 'on' : ''} href="#/home">Home</a>}
+          {section && <a class={cur === section ? 'on' : ''} href={section.route}>{section.name}</a>}
+          <a class={a === 'settings' ? 'on' : ''} href="#/settings">{s.syncing ? 'Syncing…' : s.error ? 'Offline ⚠' : s.pending ? `${s.pending} to send` : 'Account'}</a>
         </nav>
       )}
     </>
@@ -70,6 +81,8 @@ function Settings() {
       <p class="muted">Last synced: {s.lastSync ? new Date(s.lastSync).toLocaleString() : 'never'}{s.pending ? ` · ${s.pending} change(s) waiting to send` : ''}</p>
       {s.error && <p class="note">{s.error}</p>}
       <p><button onClick={() => sync()}>Sync now</button></p>
+      {FOCUS && <p><a href="./index.html#/home">Open all apps →</a></p>}
+      <IconLinks />
       <p><button class="danger" onClick={() => confirm('Sign out? Recipes will be removed from this device until you sign in again.') && signOut()}>Sign out</button></p>
     </main>
   );
