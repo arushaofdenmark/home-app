@@ -9,6 +9,15 @@ export function md(src: string | null | undefined) {
   return DOMPurify.sanitize(marked.parse(src, { async: false, breaks: true }) as string);
 }
 
+const mdCache = new Map<string, string>();
+/** Markdown for a recipe field, converted once per edit rather than on every render. */
+export function mdFor(r: { id: string; updated_at: string } & Record<string, any>, field: string) {
+  const k = r.id + field + r.updated_at;
+  let h = mdCache.get(k);
+  if (h === undefined) { h = md(r[field]); mdCache.set(k, h); }
+  return h;
+}
+
 export function useHash() {
   const [h, setH] = useState(location.hash);
   useEffect(() => { const f = () => setH(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);

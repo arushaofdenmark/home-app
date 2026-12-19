@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { boot, signOut, sync, useStore } from './store';
 import { useHash } from './util';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { Login } from './Login';
 import { List } from './List';
 import { Detail } from './Detail';
@@ -13,9 +14,22 @@ import './styles.css';
 function App() {
   const s = useStore();
   const [a, b, c] = useHash();
+  const route = [a, b, c].join('/');
+  const onList = !a || (a !== 'r' && a !== 'new' && a !== 'events' && a !== 'settings');
+  // The list stays mounted while other pages are open, so going back is instant and keeps its scroll spot.
+  const listScroll = useRef(0); const prev = useRef(route); const prevOnList = useRef(onList);
+  useLayoutEffect(() => {
+    if (prev.current === route) return;
+    if (onList) scrollTo(0, listScroll.current); else scrollTo(0, 0);
+    prev.current = route; prevOnList.current = onList;
+  }, [route]);
+  useLayoutEffect(() => {
+    const f = () => { if (prevOnList.current) listScroll.current = scrollY; };
+    addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f);
+  }, []);
   if (!s.ready) return null;
-  if (!s.session) return <Login />;
-  let view;
+  if (!s.user) return <Login />;
+  let view = null;
   if (a === 'r' && b && c === 'cook') view = <Cook id={b} />;
   else if (a === 'r' && b && c === 'edit') view = <Edit id={b} />;
   else if (a === 'r' && b) view = <Detail id={b} />;
@@ -23,10 +37,10 @@ function App() {
   else if (a === 'events' && b) view = <EventView id={b} />;
   else if (a === 'events') view = <Events />;
   else if (a === 'settings') view = <Settings />;
-  else view = <List />;
   const tab = a === 'events' ? 'events' : a === 'settings' ? 'settings' : 'recipes';
   return (
     <>
+      <div hidden={!onList}><List /></div>
       {view}
       {c !== 'cook' && (
         <nav class="tabs">
@@ -44,7 +58,7 @@ function Settings() {
   return (
     <main class="pad">
       <h1>Account</h1>
-      <p>Signed in as <strong>{s.session?.user.email}</strong></p>
+      <p>Signed in as <strong>{s.user?.email}</strong></p>
       <p class="muted">Last synced: {s.lastSync ? new Date(s.lastSync).toLocaleString() : 'never'}{s.pending ? ` · ${s.pending} change(s) waiting to send` : ''}</p>
       {s.error && <p class="note">{s.error}</p>}
       <p><button onClick={() => sync()}>Sync now</button></p>

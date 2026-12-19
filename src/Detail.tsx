@@ -1,5 +1,5 @@
 import { rows, save, state, useStore } from './store';
-import { go, md } from './util';
+import { go, mdFor as md } from './util';
 import { Img } from './Img';
 import { Card } from './Card';
 
@@ -19,7 +19,7 @@ export function Detail({ id }: { id: string }) {
         <button onClick={() => go(`r/${id}/edit`)}>Edit</button>
         <button class="primary" onClick={() => go(`r/${id}/cook`)}>Cook</button>
       </header>
-      {photos.length > 0 && <div class="gallery">{photos.map((p) => <Img class="hero" path={p.storage_path} ratio={p.width && p.height ? p.width / p.height : 4 / 3} />)}</div>}
+      {photos.length > 0 && <div class="gallery">{photos.map((p) => <Img class="hero" path={p.storage_path} fallback={p.thumb_path} ratio={p.width && p.height ? p.width / p.height : 4 / 3} />)}</div>}
       <div class="pad">
         <h1>{r.name}</h1>
         <div class="chips static">
@@ -35,9 +35,9 @@ export function Detail({ id }: { id: string }) {
             {links.map((l) => <li><a href={l.url ?? '#'} target="_blank" rel="noopener">{l.name || l.type || 'Link'} ↗</a></li>)}
           </ul></Card>
         )}
-        {r.ingredients_md && <Card title="Ingredients"><div class="md" dangerouslySetInnerHTML={{ __html: md(r.ingredients_md) }} /></Card>}
-        {r.instructions_md && <Card title="Instructions"><div class="md" dangerouslySetInnerHTML={{ __html: md(r.instructions_md) }} /></Card>}
-        {r.comments && <Card title="Notes"><div class="md" dangerouslySetInnerHTML={{ __html: md(r.comments) }} /></Card>}
+        {r.ingredients_md && <Card title="Ingredients"><div class="md" dangerouslySetInnerHTML={{ __html: md(r, 'ingredients_md') }} /></Card>}
+        {r.instructions_md && <Card title="Instructions"><div class="md" dangerouslySetInnerHTML={{ __html: md(r, 'instructions_md') }} /></Card>}
+        {r.comments && <Card title="Notes"><div class="md" dangerouslySetInnerHTML={{ __html: md(r, 'comments') }} /></Card>}
         {!r.ingredients_md && !r.instructions_md && <p class="muted">No recipe written in yet. <a href={`#/r/${id}/edit`}>Add one</a></p>}
         {events.length > 0 && <Card title="Served at"><ul class="links">{events.map((e) => <li><a href={`#/events/${e!.id}`}>{e!.name}</a></li>)}</ul></Card>}
       </div>

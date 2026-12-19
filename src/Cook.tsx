@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useStore } from './store';
-import { ingredientLines, md } from './util';
+import { ingredientLines, md, mdFor } from './util';
 import { Card } from './Card';
 
 export function Cook({ id }: { id: string }) {
@@ -37,7 +37,7 @@ export function Cook({ id }: { id: string }) {
           </ul></Card>}
         {r.instructions_md && <Card title="Steps"><div class="md steps" onClick={(e) => {
           const li = (e.target as HTMLElement).closest('li'); li?.classList.toggle('done');
-        }} dangerouslySetInnerHTML={{ __html: md(r.instructions_md) }} /></Card>}
+        }} dangerouslySetInnerHTML={{ __html: mdFor(r, 'instructions_md') }} /></Card>}
       </div>
     </main>
   );

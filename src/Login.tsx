@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { sb } from './supabase';
+import { signIn } from './store';
 
 export function Login() {
   const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
@@ -7,9 +7,7 @@ export function Login() {
   const [msg, setMsg] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   async function submit(e: Event) {
     e.preventDefault(); setBusy(true); setMsg(null);
-    const r = mode === 'in'
-      ? await sb.auth.signInWithPassword({ email, password: pw })
-      : await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
+    const r = await signIn(email, pw, mode === 'up');
     setBusy(false);
     if (r.error) setMsg(r.error.message);
     else if (mode === 'up' && !r.data.session) setMsg('Account created, but it needs email confirmation before you can sign in.');
