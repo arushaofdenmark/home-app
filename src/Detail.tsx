@@ -2,6 +2,7 @@ import { rows, save, state, useStore } from './store';
 import { go, mdFor as md } from './util';
 import { Img } from './Img';
 import { Card } from './Card';
+import { StarButton } from './List';
 
 export function Detail({ id }: { id: string }) {
   const s = useStore();
@@ -16,6 +17,7 @@ export function Detail({ id }: { id: string }) {
       <header class="bar">
         <a class="icon" href="#/">←</a>
         <span class="grow" />
+        <StarButton r={r} class="detail-star" />
         <button onClick={() => go(`r/${id}/edit`)}>Edit</button>
         <button class="primary" onClick={() => go(`r/${id}/cook`)}>Cook</button>
       </header>
