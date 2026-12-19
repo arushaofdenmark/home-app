@@ -4,27 +4,15 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: './',
+  build: { rollupOptions: { input: Object.fromEntries(['index', 'recipes', 'events', 'homes', 'vendors'].map((p) => [p, `${p}.html`])) } },
   plugins: [
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
-      manifest: {
-        name: 'Home',
-        short_name: 'Home',
-        description: 'Our recipes, fast.',
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        background_color: '#faf7f2',
-        theme_color: '#c2562b',
-        icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-        ]
-      },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg}'], navigateFallback: 'index.html' }
+      includeAssets: ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'icons/*.png', '*.webmanifest'],
+      // Each entry page (index.html, recipes.html, …) links its own manifest in public/, so each can be its own Home Screen icon.
+      manifest: false,
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], navigateFallback: 'index.html' }
     })
   ]
 });

@@ -1,0 +1,29 @@
+{
+  "id": "./homes.html",
+  "name": "Homes",
+  "short_name": "Homes",
+  "description": "Homes",
+  "start_url": "./homes.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#c2562b",
+  "icons": [
+    {
+      "src": "icons/icon-homes-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-homes-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-homes-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
