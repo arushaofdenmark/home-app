@@ -1,6 +1,7 @@
 import { get, getMany, set, del, createStore } from 'idb-keyval';
 import { useEffect, useState } from 'preact/hooks';
 import type { Rows, TableName } from './types';
+import { sortByName } from './sort';
 
 // The Supabase client is ~60% of the app's code. It loads after the first paint,
 // so the cached recipes show before it is even parsed.
@@ -108,7 +109,7 @@ async function flushOutbox() {
     const op = box[0];
     const { data, error } = await sb.from(op.table).upsert(op.row).select().single();
     if (error) throw error;
-    put(op.table, data); await saveTable(op.table);
+    if (data?.id) { put(op.table, data); await saveTable(op.table); }
     box = box.slice(1); await set('outbox', box, dataDb); state.pending = box.length;
   }
 }
@@ -140,8 +141,7 @@ export function cachedUrl(path: string) { return urlCache.get(path); }
 function thumbsInListOrder() {
   const first = new Map<string, Rows['recipe_photos']>();
   for (const p of state.t.recipe_photos.values()) { const c = first.get(p.recipe_id); if (!c || p.position < c.position) first.set(p.recipe_id, p); }
-  const c = new Intl.Collator(undefined, { sensitivity: 'base' });
-  return rows('recipes').sort((a, b) => c.compare(a.name, b.name)).map((r) => first.get(r.id)?.thumb_path).filter((p): p is string => !!p);
+  return sortByName(rows('recipes')).map((r) => first.get(r.id)?.thumb_path).filter((p): p is string => !!p);
 }
 
 async function warmThumbs(only?: string[]) {
